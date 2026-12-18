@@ -1,20 +1,20 @@
-import 'dart:async';
+import 'authorize_net_plugin_platform_interface.dart';
 
-import 'package:flutter/services.dart';
-
+/// Wraps the Authorize.Net Accept SDKs for Android and iOS.
 class AuthorizeNetPlugin {
-  static const MethodChannel _channel = const MethodChannel('authorize_net_plugin');
-
-  /// Requests a payment nonce (opaque data value) for the given card.
+  /// Requests a payment nonce (the opaque data value) for the given card.
   ///
-  /// [env] is either `production` or anything else for the sandbox.
-  /// [cardNumber], [expirationMonth] (MM) and [expirationYear] (YY or YYYY) are
-  /// required by both the Android and iOS AuthorizeNet SDKs.
+  /// [env] is `production` for the live environment and anything else for the
+  /// sandbox. [cardNumber], [expirationMonth] (`MM`) and [expirationYear]
+  /// (`YY` or `YYYY`) are required by both SDKs, as are the merchant's
+  /// [apiLoginId] and public client key, [clientId].
   ///
-  /// [cardCvv], [zipCode] and [cardHolderName] are optional in both SDKs. Leave
-  /// them `null` (or empty) to omit them from the request. When supplied they
-  /// are validated by the SDK, so an empty string is treated the same as `null`
-  /// rather than being sent as a blank value.
+  /// [cardCvv], [zipCode] and [cardHolderName] are optional. The SDKs validate
+  /// any value they are given, so a value that is `null`, empty or only
+  /// whitespace is left out of the request instead of being sent as a blank.
+  ///
+  /// Throws a `PlatformException` when the SDK rejects the request. Its `code`
+  /// is the Authorize.Net message code and its `message` the message text.
   static Future<String> authorizeNetToken({
     required String env,
     required String cardNumber,
@@ -25,21 +25,21 @@ class AuthorizeNetPlugin {
     String? cardCvv,
     String? zipCode,
     String? cardHolderName,
-  }) async {
-    final Map<String, String> arguments = <String, String>{
-      'env': env,
-      'card_number': cardNumber,
-      'expiration_month': expirationMonth,
-      'expiration_year': expirationYear,
-      'api_login_id': apiLoginId,
-      'client_id': clientId,
-    };
+  }) {
+    return AuthorizeNetPluginPlatform.instance.authorizeNetToken(
+      env: env,
+      cardNumber: cardNumber,
+      expirationMonth: expirationMonth,
+      expirationYear: expirationYear,
+      apiLoginId: apiLoginId,
+      clientId: clientId,
+      cardCvv: _absentIfBlank(cardCvv),
+      zipCode: _absentIfBlank(zipCode),
+      cardHolderName: _absentIfBlank(cardHolderName),
+    );
+  }
 
-    if (cardCvv != null && cardCvv.isNotEmpty) arguments['card_cvv'] = cardCvv;
-    if (zipCode != null && zipCode.isNotEmpty) arguments['zip_code'] = zipCode;
-    if (cardHolderName != null && cardHolderName.isNotEmpty) arguments['card_holder_name'] = cardHolderName;
-
-    final String version = await _channel.invokeMethod('authorizeNetToken', arguments);
-    return version;
+  static String? _absentIfBlank(String? value) {
+    return value == null || value.trim().isEmpty ? null : value;
   }
 }

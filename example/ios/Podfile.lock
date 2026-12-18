@@ -1,14 +1,16 @@
 PODS:
-  - authorize_net_plugin (0.0.1):
+  - authorize_net_plugin (0.3.0):
     - AuthorizeNetAccept
     - Flutter
   - AuthorizeNetAccept (0.5.0)
   - Flutter (1.0.0)
+  - integration_test (0.0.1):
+    - Flutter
 
 DEPENDENCIES:
   - authorize_net_plugin (from `.symlinks/plugins/authorize_net_plugin/ios`)
-  - AuthorizeNetAccept
   - Flutter (from `Flutter`)
+  - integration_test (from `.symlinks/plugins/integration_test/ios`)
 
 SPEC REPOS:
   trunk:
@@ -19,12 +21,15 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/authorize_net_plugin/ios"
   Flutter:
     :path: Flutter
+  integration_test:
+    :path: ".symlinks/plugins/integration_test/ios"
 
 SPEC CHECKSUMS:
-  authorize_net_plugin: 8c4ddbb3f19776b2fe42ce4395f2106936966948
+  authorize_net_plugin: b3cea5e6b15ac9cfc28f276ce2ce3b5d644a16bb
   AuthorizeNetAccept: 410bbacc7ffb37a3e17d5d4e7e65251b318f426d
-  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
+  Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
+  integration_test: 4a889634ef21a45d28d50d622cf412dc6d9f586e
 
-PODFILE CHECKSUM: 4506f4c2d83fdf2bbdfd695a0d1103afbbff3cbe
+PODFILE CHECKSUM: 3ba3a73b1b12adcf321a227a745625fe0888cc82
 
 COCOAPODS: 1.16.2

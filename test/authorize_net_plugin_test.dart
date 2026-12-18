@@ -1,352 +1,163 @@
 import 'package:authorize_net_plugin/authorize_net_plugin.dart';
+import 'package:authorize_net_plugin/authorize_net_plugin_pigeon.dart';
+import 'package:authorize_net_plugin/authorize_net_plugin_platform_interface.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+
+/// Records what the plugin hands to the platform, and answers with [token] or
+/// throws [error].
+class FakeAuthorizeNetPluginPlatform
+    with MockPlatformInterfaceMixin
+    implements AuthorizeNetPluginPlatform {
+  String token = 'token';
+  Object? error;
+  Map<String, String?>? received;
+
+  @override
+  Future<String> authorizeNetToken({
+    required String env,
+    required String cardNumber,
+    required String expirationMonth,
+    required String expirationYear,
+    required String apiLoginId,
+    required String clientId,
+    String? cardCvv,
+    String? zipCode,
+    String? cardHolderName,
+  }) async {
+    received = <String, String?>{
+      'env': env,
+      'cardNumber': cardNumber,
+      'expirationMonth': expirationMonth,
+      'expirationYear': expirationYear,
+      'apiLoginId': apiLoginId,
+      'clientId': clientId,
+      'cardCvv': cardCvv,
+      'zipCode': zipCode,
+      'cardHolderName': cardHolderName,
+    };
+    final Object? failure = error;
+    if (failure != null) throw failure;
+    return token;
+  }
+}
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  final AuthorizeNetPluginPlatform initialPlatform =
+      AuthorizeNetPluginPlatform.instance;
+  late FakeAuthorizeNetPluginPlatform platform;
 
-  const MethodChannel channel = MethodChannel('authorize_net_plugin');
+  setUp(() {
+    platform = FakeAuthorizeNetPluginPlatform();
+    AuthorizeNetPluginPlatform.instance = platform;
+  });
 
-  // Helper to set up mock method call handler
-  void setMockHandler(Future<dynamic> Function(MethodCall call)? handler) {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, handler);
+  Future<String> requestToken({
+    String? cardCvv,
+    String? zipCode,
+    String? cardHolderName,
+  }) {
+    return AuthorizeNetPlugin.authorizeNetToken(
+      env: 'production',
+      cardNumber: '5555555555554444',
+      expirationMonth: '06',
+      expirationYear: '2030',
+      apiLoginId: 'login',
+      clientId: 'client-key',
+      cardCvv: cardCvv,
+      zipCode: zipCode,
+      cardHolderName: cardHolderName,
+    );
   }
 
-  group('AuthorizeNetPlugin', () {
-    tearDown(() {
-      setMockHandler(null);
+  test('PigeonAuthorizeNetPlugin is the default instance', () {
+    expect(initialPlatform, isA<PigeonAuthorizeNetPlugin>());
+  });
+
+  group('authorizeNetToken', () {
+    test('returns the token from the platform', () async {
+      platform.token = 'opaque-data-value';
+
+      final String token = await requestToken();
+
+      expect(token, 'opaque-data-value');
     });
 
-    group('authorizeNetToken', () {
-      test('returns token on successful call', () async {
-        const expectedToken = 'test_token_12345';
+    test('passes required values to the platform unchanged', () async {
+      await requestToken();
 
-        setMockHandler((MethodCall methodCall) async {
-          expect(methodCall.method, 'authorizeNetToken');
-          return expectedToken;
-        });
+      expect(platform.received, containsPair('env', 'production'));
+      expect(platform.received, containsPair('cardNumber', '5555555555554444'));
+      expect(platform.received, containsPair('expirationMonth', '06'));
+      expect(platform.received, containsPair('expirationYear', '2030'));
+      expect(platform.received, containsPair('apiLoginId', 'login'));
+      expect(platform.received, containsPair('clientId', 'client-key'));
+    });
 
-        final result = await AuthorizeNetPlugin.authorizeNetToken(
-          env: 'sandbox',
-          cardNumber: '4111111111111111',
-          expirationMonth: '12',
-          expirationYear: '2025',
-          cardCvv: '123',
-          zipCode: '12345',
-          cardHolderName: 'John Doe',
-          apiLoginId: 'test_api_login',
-          clientId: 'test_client_id',
-        );
+    test('passes supplied optional fields to the platform unchanged', () async {
+      await requestToken(
+        cardCvv: '900',
+        zipCode: '30028',
+        cardHolderName: "John O'Brien-Smith",
+      );
 
-        expect(result, expectedToken);
-      });
+      expect(platform.received, containsPair('cardCvv', '900'));
+      expect(platform.received, containsPair('zipCode', '30028'));
+      expect(
+        platform.received,
+        containsPair('cardHolderName', "John O'Brien-Smith"),
+      );
+    });
 
-      test('passes correct parameters to native channel', () async {
-        Map<String, dynamic>? capturedArguments;
+    test(
+      'sends optional fields as absent when they are not provided',
+      () async {
+        await requestToken();
 
-        setMockHandler((MethodCall methodCall) async {
-          capturedArguments = Map<String, dynamic>.from(methodCall.arguments);
-          return 'token';
-        });
+        expect(platform.received, containsPair('cardCvv', null));
+        expect(platform.received, containsPair('zipCode', null));
+        expect(platform.received, containsPair('cardHolderName', null));
+      },
+    );
 
-        await AuthorizeNetPlugin.authorizeNetToken(
-          env: 'production',
-          cardNumber: '5555555555554444',
-          expirationMonth: '06',
-          expirationYear: '2026',
-          cardCvv: '456',
-          zipCode: '67890',
-          cardHolderName: 'Jane Smith',
-          apiLoginId: 'prod_api_login',
-          clientId: 'prod_client_id',
-        );
+    test(
+      'sends optional fields as absent when they are empty or blank',
+      () async {
+        await requestToken(cardCvv: '', zipCode: '   ', cardHolderName: '\t');
 
-        expect(capturedArguments, isNotNull);
-        expect(capturedArguments!['env'], 'production');
-        expect(capturedArguments!['card_number'], '5555555555554444');
-        expect(capturedArguments!['expiration_month'], '06');
-        expect(capturedArguments!['expiration_year'], '2026');
-        expect(capturedArguments!['card_cvv'], '456');
-        expect(capturedArguments!['zip_code'], '67890');
-        expect(capturedArguments!['card_holder_name'], 'Jane Smith');
-        expect(capturedArguments!['api_login_id'], 'prod_api_login');
-        expect(capturedArguments!['client_id'], 'prod_client_id');
-      });
+        expect(platform.received, containsPair('cardCvv', null));
+        expect(platform.received, containsPair('zipCode', null));
+        expect(platform.received, containsPair('cardHolderName', null));
+      },
+    );
 
-      test('omits optional fields when they are not provided', () async {
-        Map<String, dynamic>? capturedArguments;
+    test('sends only the optional fields that are provided', () async {
+      await requestToken(cardCvv: '123', zipCode: '');
 
-        setMockHandler((MethodCall methodCall) async {
-          capturedArguments = Map<String, dynamic>.from(methodCall.arguments);
-          return 'token';
-        });
+      expect(platform.received, containsPair('cardCvv', '123'));
+      expect(platform.received, containsPair('zipCode', null));
+      expect(platform.received, containsPair('cardHolderName', null));
+    });
 
-        final result = await AuthorizeNetPlugin.authorizeNetToken(
-          env: 'sandbox',
-          cardNumber: '4111111111111111',
-          expirationMonth: '12',
-          expirationYear: '2030',
-          apiLoginId: 'test_api',
-          clientId: 'test_client',
-        );
+    test('surfaces a platform failure as a PlatformException', () async {
+      platform.error = PlatformException(
+        code: 'E_WC_08',
+        message: 'Expiration date must be in the future.',
+      );
 
-        expect(result, 'token');
-        expect(capturedArguments!.containsKey('card_cvv'), isFalse);
-        expect(capturedArguments!.containsKey('zip_code'), isFalse);
-        expect(capturedArguments!.containsKey('card_holder_name'), isFalse);
-        expect(capturedArguments!['card_number'], '4111111111111111');
-      });
-
-      test('omits optional fields when they are empty strings', () async {
-        Map<String, dynamic>? capturedArguments;
-
-        setMockHandler((MethodCall methodCall) async {
-          capturedArguments = Map<String, dynamic>.from(methodCall.arguments);
-          return 'token';
-        });
-
-        await AuthorizeNetPlugin.authorizeNetToken(
-          env: 'sandbox',
-          cardNumber: '4111111111111111',
-          expirationMonth: '12',
-          expirationYear: '2030',
-          apiLoginId: 'test_api',
-          clientId: 'test_client',
-          cardCvv: '',
-          zipCode: '',
-          cardHolderName: '',
-        );
-
-        expect(capturedArguments!.containsKey('card_cvv'), isFalse);
-        expect(capturedArguments!.containsKey('zip_code'), isFalse);
-        expect(capturedArguments!.containsKey('card_holder_name'), isFalse);
-      });
-
-      test('sends only the optional fields that are provided', () async {
-        Map<String, dynamic>? capturedArguments;
-
-        setMockHandler((MethodCall methodCall) async {
-          capturedArguments = Map<String, dynamic>.from(methodCall.arguments);
-          return 'token';
-        });
-
-        await AuthorizeNetPlugin.authorizeNetToken(
-          env: 'sandbox',
-          cardNumber: '4111111111111111',
-          expirationMonth: '12',
-          expirationYear: '2030',
-          apiLoginId: 'test_api',
-          clientId: 'test_client',
-          cardCvv: '123',
-        );
-
-        expect(capturedArguments!['card_cvv'], '123');
-        expect(capturedArguments!.containsKey('zip_code'), isFalse);
-        expect(capturedArguments!.containsKey('card_holder_name'), isFalse);
-      });
-
-      test('works with sandbox environment', () async {
-        String? capturedEnv;
-
-        setMockHandler((MethodCall methodCall) async {
-          capturedEnv = (methodCall.arguments as Map)['env'];
-          return 'sandbox_token';
-        });
-
-        final result = await AuthorizeNetPlugin.authorizeNetToken(
-          env: 'sandbox',
-          cardNumber: '4111111111111111',
-          expirationMonth: '12',
-          expirationYear: '2025',
-          cardCvv: '123',
-          zipCode: '12345',
-          cardHolderName: 'Test User',
-          apiLoginId: 'sandbox_api',
-          clientId: 'sandbox_client',
-        );
-
-        expect(capturedEnv, 'sandbox');
-        expect(result, 'sandbox_token');
-      });
-
-      test('works with production environment', () async {
-        String? capturedEnv;
-
-        setMockHandler((MethodCall methodCall) async {
-          capturedEnv = (methodCall.arguments as Map)['env'];
-          return 'production_token';
-        });
-
-        final result = await AuthorizeNetPlugin.authorizeNetToken(
-          env: 'production',
-          cardNumber: '4111111111111111',
-          expirationMonth: '12',
-          expirationYear: '2025',
-          cardCvv: '123',
-          zipCode: '12345',
-          cardHolderName: 'Test User',
-          apiLoginId: 'prod_api',
-          clientId: 'prod_client',
-        );
-
-        expect(capturedEnv, 'production');
-        expect(result, 'production_token');
-      });
-
-      test('throws PlatformException on native error', () async {
-        setMockHandler((MethodCall methodCall) async {
-          throw PlatformException(
-            code: 'INVALID_CARD',
-            message: 'The card number is invalid',
-            details: 'Card validation failed',
-          );
-        });
-
-        expect(
-          () => AuthorizeNetPlugin.authorizeNetToken(
-            env: 'sandbox',
-            cardNumber: 'invalid_card',
-            expirationMonth: '12',
-            expirationYear: '2025',
-            cardCvv: '123',
-            zipCode: '12345',
-            cardHolderName: 'Test User',
-            apiLoginId: 'test_api',
-            clientId: 'test_client',
-          ),
-          throwsA(isA<PlatformException>()),
-        );
-      });
-
-      test('throws PlatformException with correct error code', () async {
-        setMockHandler((MethodCall methodCall) async {
-          throw PlatformException(
-            code: 'AUTHENTICATION_ERROR',
-            message: 'Invalid API credentials',
-          );
-        });
-
-        try {
-          await AuthorizeNetPlugin.authorizeNetToken(
-            env: 'sandbox',
-            cardNumber: '4111111111111111',
-            expirationMonth: '12',
-            expirationYear: '2025',
-            cardCvv: '123',
-            zipCode: '12345',
-            cardHolderName: 'Test User',
-            apiLoginId: 'invalid_api',
-            clientId: 'invalid_client',
-          );
-          fail('Expected PlatformException');
-        } on PlatformException catch (e) {
-          expect(e.code, 'AUTHENTICATION_ERROR');
-          expect(e.message, 'Invalid API credentials');
-        }
-      });
-
-      test('handles different card types', () async {
-        final cardNumbers = [
-          '4111111111111111', // Visa
-          '5555555555554444', // Mastercard
-          '378282246310005', // American Express
-          '6011111111111117', // Discover
-        ];
-
-        for (final cardNumber in cardNumbers) {
-          String? capturedCardNumber;
-
-          setMockHandler((MethodCall methodCall) async {
-            capturedCardNumber = (methodCall.arguments as Map)['card_number'];
-            return 'token_$cardNumber';
-          });
-
-          final result = await AuthorizeNetPlugin.authorizeNetToken(
-            env: 'sandbox',
-            cardNumber: cardNumber,
-            expirationMonth: '12',
-            expirationYear: '2025',
-            cardCvv: '123',
-            zipCode: '12345',
-            cardHolderName: 'Test User',
-            apiLoginId: 'test_api',
-            clientId: 'test_client',
-          );
-
-          expect(capturedCardNumber, cardNumber);
-          expect(result, 'token_$cardNumber');
-        }
-      });
-
-      test('handles expiration dates correctly', () async {
-        Map<String, dynamic>? capturedArguments;
-
-        setMockHandler((MethodCall methodCall) async {
-          capturedArguments = Map<String, dynamic>.from(methodCall.arguments);
-          return 'token';
-        });
-
-        await AuthorizeNetPlugin.authorizeNetToken(
-          env: 'sandbox',
-          cardNumber: '4111111111111111',
-          expirationMonth: '01',
-          expirationYear: '2030',
-          cardCvv: '123',
-          zipCode: '12345',
-          cardHolderName: 'Test User',
-          apiLoginId: 'test_api',
-          clientId: 'test_client',
-        );
-
-        expect(capturedArguments!['expiration_month'], '01');
-        expect(capturedArguments!['expiration_year'], '2030');
-      });
-
-      test('handles special characters in cardholder name', () async {
-        String? capturedName;
-
-        setMockHandler((MethodCall methodCall) async {
-          capturedName = (methodCall.arguments as Map)['card_holder_name'];
-          return 'token';
-        });
-
-        await AuthorizeNetPlugin.authorizeNetToken(
-          env: 'sandbox',
-          cardNumber: '4111111111111111',
-          expirationMonth: '12',
-          expirationYear: '2025',
-          cardCvv: '123',
-          zipCode: '12345',
-          cardHolderName: "John O'Brien-Smith",
-          apiLoginId: 'test_api',
-          clientId: 'test_client',
-        );
-
-        expect(capturedName, "John O'Brien-Smith");
-      });
-
-      test('invokes correct method name', () async {
-        String? methodName;
-
-        setMockHandler((MethodCall methodCall) async {
-          methodName = methodCall.method;
-          return 'token';
-        });
-
-        await AuthorizeNetPlugin.authorizeNetToken(
-          env: 'sandbox',
-          cardNumber: '4111111111111111',
-          expirationMonth: '12',
-          expirationYear: '2025',
-          cardCvv: '123',
-          zipCode: '12345',
-          cardHolderName: 'Test User',
-          apiLoginId: 'test_api',
-          clientId: 'test_client',
-        );
-
-        expect(methodName, 'authorizeNetToken');
-      });
+      await expectLater(
+        requestToken(),
+        throwsA(
+          isA<PlatformException>()
+              .having((e) => e.code, 'code', 'E_WC_08')
+              .having(
+                (e) => e.message,
+                'message',
+                'Expiration date must be in the future.',
+              ),
+        ),
+      );
     });
   });
 }

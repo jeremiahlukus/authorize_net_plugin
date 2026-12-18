@@ -15,7 +15,7 @@ _Run these flows manually using the flutter-skill MCP tools after connecting to 
 ### Test Credentials (Authorize.net Sandbox)
 | Field | Value |
 |-------|-------|
-| API Login ID | `7594xDmRzll` |
+| API Login ID | `7594xDmRz` |
 | Client Key | `34Fg4ta24e5Y6VQ8guqgUKguPLxW7EwqWWd2wSzCjwDUTN65w9SZ2Qk3p95X93cs` |
 | Test Card (AmEx) | `370000000000002` |
 | CVV | `900` |

@@ -1,26 +1,63 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility that Flutter provides. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
+import 'package:authorize_net_plugin/authorize_net_plugin_platform_interface.dart';
 import 'package:authorize_net_plugin_example/main.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+
+/// Stands in for the native SDKs so the widget test needs no network.
+class FakeAuthorizeNetPluginPlatform
+    with MockPlatformInterfaceMixin
+    implements AuthorizeNetPluginPlatform {
+  FakeAuthorizeNetPluginPlatform({this.token = 'token', this.error});
+
+  final String token;
+  final PlatformException? error;
+
+  @override
+  Future<String> authorizeNetToken({
+    required String env,
+    required String cardNumber,
+    required String expirationMonth,
+    required String expirationYear,
+    required String apiLoginId,
+    required String clientId,
+    String? cardCvv,
+    String? zipCode,
+    String? cardHolderName,
+  }) async {
+    final PlatformException? failure = error;
+    if (failure != null) throw failure;
+    return token;
+  }
+}
 
 void main() {
-  testWidgets('Verify Platform version', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(MyApp());
+  testWidgets('shows the token after launch', (WidgetTester tester) async {
+    AuthorizeNetPluginPlatform.instance = FakeAuthorizeNetPluginPlatform(
+      token: 'opaque-data-value',
+    );
 
-    // Verify that platform version is retrieved.
-    expect(
-      find.byWidgetPredicate(
-        (Widget widget) => widget is Text &&
-                           widget.data!.startsWith('Running on:'),
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Running on: opaque-data-value\n'), findsOneWidget);
+  });
+
+  testWidgets('shows the error message when the request fails', (
+    WidgetTester tester,
+  ) async {
+    AuthorizeNetPluginPlatform.instance = FakeAuthorizeNetPluginPlatform(
+      error: PlatformException(
+        code: 'E_WC_08',
+        message: 'Expiration date must be in the future.',
       ),
+    );
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Running on: Expiration date must be in the future.\n'),
       findsOneWidget,
     );
   });

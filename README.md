@@ -1,19 +1,31 @@
 # authorize_net_plugin
 
-A simple wrapper around the AuthorizeNet android and ios sdk 
+A simple wrapper around the Authorize.Net Accept SDKs for Android and iOS. It turns card details into a payment nonce, so the card number never reaches your server.
 
-## Setting up 
+## Requirements
 
-Android needs a bit of setup. The plugin already declares the AuthorizeNet SDK
-dependency for you, but the SDK is published on jitpack, so your app has to add
-that repository. In `android/build.gradle`:
+| | Minimum |
+| --- | --- |
+| Flutter | 3.50 (Dart 3.14) |
+| Android | `minSdk` 26 |
+| iOS | 15.0, CocoaPods |
 
-```
+Apps on an older Flutter can stay on version 0.2.0.
+
+## Setting up
+
+### Android
+
+The plugin already declares the Authorize.Net SDK dependency for you, but the
+SDK is published on jitpack, so your app has to add that repository. In
+`android/build.gradle.kts`:
+
+```kotlin
 allprojects {
     repositories {
         google()
         mavenCentral()
-        maven { url = "https://jitpack.io" }
+        maven { url = uri("https://jitpack.io") }
     }
 }
 ```
@@ -26,17 +38,34 @@ android.useAndroidX=true
 android.enableJetifier=true
 ```
 
-Then go into your android/app/src/main/AndroidManifest.xml file and add 
-xmlns:tools="http://schemas.android.com/tools" in the <manifest> tag.
-Then in your <application> tag add tools:replace="android:label"
+The SDK declares its own app label, so your app's has to win. In
+`android/app/src/main/AndroidManifest.xml`, add the `tools` namespace to the
+`<manifest>` tag and `tools:replace` to the `<application>` tag:
 
-The plugin requires `minSdk` 26 or higher.
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application
+        tools:replace="android:label"
+        android:label="your_app"
+```
 
+Set `minSdk = 26` or higher in `android/app/build.gradle.kts`.
+
+### iOS
+
+Nothing to add: the plugin brings in the `AuthorizeNetAccept` pod. It is
+CocoaPods only, because the Authorize.Net Accept SDK is not published as a
+Swift package.
 
 ## How to use
 
- - add to pubfile
- 
+Add it to your `pubspec.yaml`:
+
+```yaml
+dependencies:
+  authorize_net_plugin: ^0.3.0
+```
 
 Get the Card Token used to make the createTransactionRequest request
 
@@ -45,7 +74,7 @@ authorizeNetToken = await AuthorizeNetPlugin.authorizeNetToken(
           env: 'test',
           cardNumber: '370000000000002',
           expirationMonth: '02',
-          expirationYear: '2022',
+          expirationYear: '2028',
           cardCvv: '900',
           zipCode: '30028',
           cardHolderName: 'Jeremiah',
@@ -58,7 +87,7 @@ authorizeNetToken = await AuthorizeNetPlugin.authorizeNetToken(
 
 `cardCvv`, `zipCode` and `cardHolderName` are optional in the underlying
 Android and iOS SDKs, so they are optional here too. Omit the ones you don't
-collect (an empty string is treated the same as omitting it):
+collect (an empty or blank string is treated the same as omitting it):
 
 ```
 authorizeNetToken = await AuthorizeNetPlugin.authorizeNetToken(
@@ -83,7 +112,22 @@ authorizeNetToken = await AuthorizeNetPlugin.authorizeNetToken(
 | `zipCode` | no | Validated by the SDK when supplied |
 | `cardHolderName` | no | Validated by the SDK when supplied |
 
- 
+
+### Errors
+
+When the SDK rejects the request, on either platform, the call throws a
+`PlatformException`. Its `code` is the Authorize.Net message code and its
+`message` is the message text:
+
+```dart
+try {
+  authorizeNetToken = await AuthorizeNetPlugin.authorizeNetToken(...);
+} on PlatformException catch (e) {
+  // e.code    -> 'E_WC_08'
+  // e.message -> 'Expiration date must be in the future.'
+}
+```
+
 This will spit out the token you use to make the createTransactionRequest POST request 
 
 
