@@ -4,7 +4,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'authorize_net_plugin'
-  s.version          = '1.0.0'
+  s.version          = '1.0.1'
   s.summary          = 'Flutter wrapper around the Authorize.Net Accept SDK.'
   s.description      = <<-DESC
 Turns card details into an Authorize.Net payment nonce using the Accept SDK.

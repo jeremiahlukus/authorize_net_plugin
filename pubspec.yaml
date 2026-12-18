@@ -1,6 +1,6 @@
 name: authorize_net_plugin
 description: A plugin that wraps the Android and iOS Authorize.Net Accept SDKs to turn card details into a payment nonce. Not an official plugin; maintained by the author, PRs welcome.
-version: 1.0.0
+version: 1.0.1
 homepage: "https://github.com/jeremiahlukus"
 repository: "https://github.com/jeremiahlukus/authorize_net_plugin"
 

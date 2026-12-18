@@ -1,3 +1,9 @@
+## 1.0.1
+Documentation only; no code changes.
+
+- README: added an "Upgrading from 0.2.0" section, the Groovy version of the Android setup, and import lines in the examples
+- README: moved the `createTransactionRequest` example out of the Errors section into its own "Using the token" section
+
 ## 1.0.0
 The plugin was recreated from the current Flutter plugin template instead of being patched forward again. The Dart API is unchanged: `AuthorizeNetPlugin.authorizeNetToken(...)` takes the same arguments and returns the same token.
 
