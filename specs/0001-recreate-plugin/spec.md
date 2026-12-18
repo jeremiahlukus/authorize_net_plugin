@@ -51,14 +51,14 @@ into a rewrite on purpose would be worse than changing them:
 | 0001-R8 | The Android side MUST build with Gradle 9.9.4, Android Gradle Plugin 9.5.3 and Kotlin 2.5.0, with `compileSdk` 36 and `minSdk` 26, and MUST expose the Accept SDK as an `api` dependency so an app only has to add the jitpack repository. |
 | 0001-R9 | The iOS side MUST build through CocoaPods with a dependency on `AuthorizeNetAccept` and a deployment target of iOS 15.0, and MUST NOT ship a `Package.swift`. |
 | 0001-R10 | The example app MUST request a sandbox token on launch and show `Running on: ` followed by the token, or by the error message when the request fails. |
-| 0001-R11 | The package MUST be released as version 0.3.0, with the changelog and README describing the new minimum versions, the setup an app needs, and the iOS error change. |
+| 0001-R11 | *Superseded by 0001-R12 on 2026-12-18; 0.3.0 was never published.* The package MUST be released as version 0.3.0, with the changelog and README describing the new minimum versions, the setup an app needs, and the iOS error change. |
+| 0001-R12 | The package MUST be released as version 1.0.0, the major version after the published 0.2.0, with the changelog and README describing the new minimum versions, the setup an app needs, and the iOS error change. Added because the iOS error change, the new error codes and the raised minimum versions are breaking, and the owner chose a major version for them. |
 
 ## Non-goals
 
 - New Authorize.Net features (Apple Pay, Google Pay, saved profiles). One call in, one call out, as before.
 - Swift Package Manager support. Blocked upstream; see Context.
 - A federated plugin split into separate packages. The platform interface exists because the template has it, not because other platforms are planned.
-- Publishing to pub.dev. This change is pushed to GitHub; publishing is a separate decision.
 - Keeping the Android error code `-1`. The code is now the SDK's own message code on both platforms.
 
 ## Verification
@@ -75,7 +75,8 @@ into a rewrite on purpose would be worse than changing them:
 | 0001-R8 | `example/android/gradle/wrapper/gradle-wrapper.properties` › `gradle-9.9.4-all.zip` |
 | 0001-R9 | `ios/authorize_net_plugin.podspec` › `s.dependency 'AuthorizeNetAccept'` |
 | 0001-R10 | `example/test/widget_test.dart` › `shows the error message when the request fails` |
-| 0001-R11 | `./CHANGELOG.md` › `## 0.3.0` |
+| 0001-R11 | — *(superseded by 0001-R12; 0.3.0 was never published)* |
+| 0001-R12 | `./CHANGELOG.md` › `## 1.0.0` |
 
 Notes on what the rows above do and do not prove:
 
@@ -88,7 +89,7 @@ Notes on what the rows above do and do not prove:
   run with `./gradlew :authorize_net_plugin:testDebugUnitTest` from
   `example/android`. The Swift test runs with `xcodebuild test` on the Runner
   scheme.
-- **R8, R9 and R11** name a configuration line, not a test: the row fails if the
+- **R8, R9 and R12** name a configuration line, not a test: the row fails if the
   line is changed, but only the two build gates prove the configuration works.
   The AGP and Kotlin versions are in `example/android/settings.gradle.kts`.
 - **R10**'s success case is `shows the token after launch` in the same file.

@@ -64,7 +64,7 @@ Add it to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  authorize_net_plugin: ^0.3.0
+  authorize_net_plugin: ^1.0.0
 ```
 
 Get the Card Token used to make the createTransactionRequest request

@@ -1,0 +1,16 @@
+# What `dart pub publish` leaves out. A .pubignore replaces the .gitignore in
+# the same directory, so the ignores from .gitignore that matter are repeated.
+.dart_tool/
+.idea/
+*.iml
+/build/
+/coverage/
+/pubspec.lock
+.DS_Store
+
+# Development tooling that is not part of the package.
+.claude/
+.mcp.json
+.specify/
+specs/
+flutter-skill.md

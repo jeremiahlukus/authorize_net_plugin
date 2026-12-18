@@ -2,6 +2,11 @@
   "code_root": ".",
   "requirement_pattern": "\\d{4}-R\\d+",
   "name_style": "quoted",
-  "budgets": { "unresolved_paths": 0, "stale_test_names": 0,
-               "uncheckable_rows": 0, "unproven_requirements": 0 }
+  "budgets": {
+    "unresolved_paths": 0,
+    "stale_test_names": 0,
+    "uncheckable_rows": 0,
+    "unproven_requirements": 1
+  },
+  "checker_version": "1.5.0"
 }
